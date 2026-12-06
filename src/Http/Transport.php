@@ -31,14 +31,20 @@ final class Transport
     /** Longest path-and-query sent; the service's proxy rejects request lines over 8 KiB with an HTML 414. */
     public const MAX_REQUEST_TARGET_LENGTH = 8000;
 
+    private readonly string $basePath;
+
+    private readonly string $rootUrl;
+
     public function __construct(
         private readonly ClientInterface $httpClient,
         private readonly RequestFactoryInterface $requestFactory,
         private readonly StreamFactoryInterface $streamFactory,
-        private readonly string $baseUrl,
+        string $baseUrl,
         private readonly string $apiKey,
         private readonly string $userAgent,
     ) {
+        $this->basePath = rtrim((string) parse_url($baseUrl, PHP_URL_PATH), '/');
+        $this->rootUrl = rtrim($baseUrl, '/');
     }
 
     public function getStreamFactory(): StreamFactoryInterface
@@ -99,7 +105,7 @@ final class Transport
     }
 
     /**
-     * @param array<string, string|list<string>|null> $query
+     * @param array<string, string|null> $query
      *
      * @return array<array-key, mixed>
      */
@@ -121,7 +127,11 @@ final class Transport
      */
     public function post(string $path, array $body, string $method = 'POST'): array
     {
-        $json = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        try {
+            $json = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (\JsonException) {
+            throw new AdsefidValidationException('The request body could not be encoded as JSON; text must be valid UTF-8.', 'body');
+        }
 
         $request = $this->requestFactory
             ->createRequest($method, $this->buildUrl($path))
@@ -151,16 +161,11 @@ final class Transport
     }
 
     /**
-     * A string is escaped as one value; a list is escaped per item, deduplicated, and joined with a
-     * literal comma, which the service reads as the separator and which keeps the URL a third
-     * shorter than `%2C` would.
-     *
-     * @param array<string, string|list<string>|null> $query
+     * @param array<string, string|null> $query
      */
     private function buildUrl(string $path, array $query = [], bool $enforceLength = false): string
     {
-        $basePath = (string) parse_url($this->baseUrl, PHP_URL_PATH);
-        $target = rtrim($basePath, '/') . '/' . ltrim($path, '/');
+        $target = $this->basePath . '/' . ltrim($path, '/');
 
         $pairs = [];
         foreach ($query as $key => $value) {
@@ -168,9 +173,7 @@ final class Transport
                 continue;
             }
 
-            $encoded = is_string($value)
-                ? rawurlencode($value)
-                : implode(',', array_map('rawurlencode', array_values(array_unique($value))));
+            $encoded = rawurlencode($value);
 
             if ($encoded !== '') {
                 $pairs[] = $key . '=' . $encoded;
@@ -183,13 +186,13 @@ final class Transport
 
         if ($enforceLength && strlen($target) > self::MAX_REQUEST_TARGET_LENGTH) {
             throw new AdsefidValidationException(sprintf(
-                'The request URL is %d characters long, over the %d the service accepts; send fewer IDs per call.',
+                'The request URL is %d characters long, over the %d the service accepts',
                 strlen($target),
                 self::MAX_REQUEST_TARGET_LENGTH,
             ), 'request');
         }
 
-        return rtrim($this->baseUrl, '/') . substr($target, strlen(rtrim($basePath, '/')));
+        return $this->rootUrl . substr($target, strlen($this->basePath));
     }
 
     /**
@@ -233,10 +236,20 @@ final class Transport
             return $decoded['data'];
         }
 
+        $error = null;
+
         if ($isErrorEnvelope) {
             /** @var array<string, mixed> $errorData */
             $errorData = $decoded['error'];
-            $error = ErrorPayload::fromArray($errorData);
+
+            try {
+                $error = ErrorPayload::fromArray($errorData);
+            } catch (AdsefidTransportException) {
+                $error = null;
+            }
+        }
+
+        if ($error !== null) {
             $code = WebServiceResponseCode::tryFrom($error->code);
 
             if ($error->code === WebServiceResponseCode::MessageLimitReached->value

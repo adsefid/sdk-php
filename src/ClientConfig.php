@@ -26,6 +26,10 @@ final class ClientConfig
             throw new AdsefidValidationException('apiKey is required and must be non-blank.', 'apiKey');
         }
 
+        if (str_contains($this->apiKey, "\r") || str_contains($this->apiKey, "\n")) {
+            throw new AdsefidValidationException('apiKey must contain no line breaks.', 'apiKey');
+        }
+
         $scheme = parse_url($this->baseUrl, PHP_URL_SCHEME);
         $host = parse_url($this->baseUrl, PHP_URL_HOST);
         if (!is_string($scheme) || !in_array(strtolower($scheme), ['http', 'https'], true) || !is_string($host) || $host === '') {

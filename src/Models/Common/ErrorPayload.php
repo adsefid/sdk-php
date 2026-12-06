@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Common;
 
+use Adsefid\Sdk\Exceptions\AdsefidTransportException;
+use Adsefid\Sdk\Support\Wire;
+
 /**
  * Maps the `error` object of the standard error envelope:
  * `{"status":"error","error":{"code":..,"name":..,"details":..}}`.
@@ -19,15 +22,25 @@ final class ErrorPayload
 
     /**
      * @param array<string, mixed> $data
+     *
+     * @throws AdsefidTransportException if `code` is not an integer or `name` is not a string.
      */
     public static function fromArray(array $data): self
     {
+        $details = null;
+
+        if (is_array($data['details'] ?? null)) {
+            try {
+                $details = ApiErrorDetails::fromArray($data['details']);
+            } catch (AdsefidTransportException) {
+                $details = null;
+            }
+        }
+
         return new self(
-            code: (int) ($data['code'] ?? 0),
-            name: (string) ($data['name'] ?? 'UNKNOWN_ERROR'),
-            details: is_array($data['details'] ?? null)
-                ? ApiErrorDetails::fromArray($data['details'])
-                : null,
+            code: Wire::int($data, 'code'),
+            name: Wire::string($data, 'name'),
+            details: $details,
         );
     }
 

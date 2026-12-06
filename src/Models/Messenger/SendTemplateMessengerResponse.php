@@ -55,7 +55,7 @@ final class SendTemplateMessengerResponse
             message: Wire::string($data, 'message'),
             profile: Wire::string($data, 'profile'),
             messenger: Wire::string($data, 'messenger'),
-            parameters: (array) ($data['parameters'] ?? []),
+            parameters: Wire::array($data, 'parameters'),
         );
     }
 

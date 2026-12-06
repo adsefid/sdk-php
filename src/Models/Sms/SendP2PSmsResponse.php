@@ -29,12 +29,6 @@ final class SendP2PSmsResponse
      */
     public static function fromArray(array $data): self
     {
-        $counts = [];
-
-        foreach ((array) ($data['counts'] ?? []) as $code => $count) {
-            $counts[(int) $code] = (int) $count;
-        }
-
         return new self(
             groupId: Wire::string($data, 'group_id'),
             messages: array_map(
@@ -45,7 +39,7 @@ final class SendP2PSmsResponse
             lineNumber: Wire::string($data, 'line_number'),
             lineSelector: Wire::lineSelector($data, 'line_selector'),
             totalCost: Wire::float($data, 'total_cost'),
-            counts: $counts,
+            counts: Wire::counts($data, 'counts'),
         );
     }
 

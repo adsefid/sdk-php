@@ -17,6 +17,8 @@ use Adsefid\Sdk\Exceptions\AdsefidTransportException;
  */
 final class Wire
 {
+    private const RFC3339_PATTERN = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,7})?(Z|[+-]\d{2}:\d{2})$/';
+
     private function __construct()
     {
     }
@@ -28,15 +30,11 @@ final class Wire
     {
         $value = self::required($data, $key);
 
-        if (is_string($value)) {
-            return $value;
+        if (!is_string($value)) {
+            throw self::malformed($key, 'a string');
         }
 
-        if (is_int($value) || is_float($value)) {
-            return (string) $value;
-        }
-
-        throw self::malformed($key, 'a string');
+        return $value;
     }
 
     /**
@@ -46,15 +44,11 @@ final class Wire
     {
         $value = self::required($data, $key);
 
-        if (is_int($value)) {
-            return $value;
+        if (!is_int($value)) {
+            throw self::malformed($key, 'an integer');
         }
 
-        if (is_string($value) && preg_match('/^-?\d+$/', $value) === 1) {
-            return (int) $value;
-        }
-
-        throw self::malformed($key, 'an integer');
+        return $value;
     }
 
     /**
@@ -122,6 +116,46 @@ final class Wire
     }
 
     /**
+     * @param array<array-key, mixed> $data
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    public static function objects(array $data, string $key): array
+    {
+        $items = [];
+
+        foreach (self::array($data, $key) as $item) {
+            if (!is_array($item)) {
+                throw self::malformed($key, 'an array of objects');
+            }
+
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<int, int>
+     */
+    public static function counts(array $data, string $key): array
+    {
+        $counts = [];
+
+        foreach (self::array($data, $key) as $code => $count) {
+            if (!is_int($code) || !is_int($count)) {
+                throw self::malformed($key, 'a map of integer codes to integers');
+            }
+
+            $counts[$code] = $count;
+        }
+
+        return $counts;
+    }
+
+    /**
      * A known line selector, or the raw number for one this SDK does not know yet.
      *
      * @param array<array-key, mixed> $data
@@ -180,6 +214,10 @@ final class Wire
     private static function parseDate(mixed $value, string $key): \DateTimeImmutable
     {
         if (!is_string($value)) {
+            throw self::malformed($key, 'an ISO-8601 datetime string');
+        }
+
+        if (preg_match(self::RFC3339_PATTERN, $value) !== 1) {
             throw self::malformed($key, 'an ISO-8601 datetime string');
         }
 

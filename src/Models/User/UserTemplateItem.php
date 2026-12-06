@@ -31,8 +31,10 @@ final class UserTemplateItem
     {
         $parameters = [];
 
-        foreach ((array) ($data['parameters'] ?? []) as $name => $type) {
-            $raw = (string) $type;
+        $rawParameters = Wire::array($data, 'parameters');
+
+        foreach ($rawParameters as $name => $_) {
+            $raw = Wire::string($rawParameters, (string) $name);
             $parameters[(string) $name] = TemplateParameterType::tryFrom($raw) ?? $raw;
         }
 

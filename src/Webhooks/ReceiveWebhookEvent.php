@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Webhooks;
 
+use Adsefid\Sdk\Support\Wire;
+
 final readonly class ReceiveWebhookEvent extends WebhookEvent
 {
     /**
@@ -26,14 +28,14 @@ final readonly class ReceiveWebhookEvent extends WebhookEvent
     public static function fromArray(array $payload): self
     {
         return new self(
-            id: (string) $payload['id'],
-            type: (string) $payload['type'],
-            occurredAt: new \DateTimeImmutable((string) $payload['occurred_at']),
-            attempt: (int) $payload['attempt'],
-            version: (string) $payload['version'],
+            id: Wire::string($payload, 'id'),
+            type: Wire::string($payload, 'type'),
+            occurredAt: Wire::date($payload, 'occurred_at'),
+            attempt: Wire::int($payload, 'attempt'),
+            version: Wire::string($payload, 'version'),
             data: array_map(
                 static fn (array $item): ReceivedMessageItem => ReceivedMessageItem::fromArray($item),
-                array_values((array) ($payload['data'] ?? [])),
+                Wire::objects($payload, 'data'),
             ),
         );
     }

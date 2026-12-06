@@ -11,6 +11,7 @@ final class GetReceivedSmsRequest
 {
     private const MIN_COUNT = 1;
     private const MAX_COUNT = 499;
+    private const SINCE_FORMAT = 'Y-m-d\TH:i:s.uP';
 
     /**
      * @throws AdsefidValidationException if `lineNumber` is empty or `count` is outside `1`-`499`.
@@ -35,7 +36,7 @@ final class GetReceivedSmsRequest
         return [
             'line_number' => $this->lineNumber,
             'count' => $this->count !== null ? (string) $this->count : null,
-            'since' => $this->since?->format(DATE_ATOM),
+            'since' => $this->since?->format(self::SINCE_FORMAT),
         ];
     }
 }

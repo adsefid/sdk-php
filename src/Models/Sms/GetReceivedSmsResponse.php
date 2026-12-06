@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Sms;
 
+use Adsefid\Sdk\Support\Wire;
+
 final class GetReceivedSmsResponse
 {
     /**
@@ -22,7 +24,7 @@ final class GetReceivedSmsResponse
         return new self(
             messages: array_map(
                 static fn (array $message): ReceivedSmsMessage => ReceivedSmsMessage::fromArray($message),
-                array_values((array) ($data['messages'] ?? [])),
+                Wire::objects($data, 'messages'),
             ),
         );
     }

@@ -25,11 +25,6 @@ final class MultipartStreamBuilder
         $this->boundary = '----AdsefidSdkBoundary' . bin2hex(random_bytes(16));
     }
 
-    public function getBoundary(): string
-    {
-        return $this->boundary;
-    }
-
     public function getContentType(): string
     {
         return sprintf('multipart/form-data; boundary=%s', $this->boundary);

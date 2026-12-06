@@ -64,6 +64,26 @@ final class ClientConfigTest extends TestCase
         new ClientConfig(apiKey: 'k', userAgent: $userAgent);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidApiKeyProvider(): iterable
+    {
+        yield 'newline' => ["key\nX-Injected: 1"];
+        yield 'carriage return' => ["key\rX-Injected: 1"];
+    }
+
+    #[DataProvider('invalidApiKeyProvider')]
+    public function testAnApiKeyWithALineBreakIsRejected(string $apiKey): void
+    {
+        try {
+            new ClientConfig(apiKey: $apiKey);
+            self::fail('expected a validation exception');
+        } catch (AdsefidValidationException $exception) {
+            self::assertSame('apiKey', $exception->field);
+        }
+    }
+
     public function testABlankApiKeyIsRejected(): void
     {
         $this->expectException(AdsefidValidationException::class);

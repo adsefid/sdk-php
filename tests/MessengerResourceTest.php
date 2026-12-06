@@ -134,8 +134,8 @@ final class MessengerResourceTest extends TestCase
         // Two builders must not share a boundary, or concurrent uploads could
         // collide. This is why tests parse the boundary instead of hard-coding.
         self::assertNotSame(
-            (new MultipartStreamBuilder($factory))->getBoundary(),
-            (new MultipartStreamBuilder($factory))->getBoundary(),
+            (new MultipartStreamBuilder($factory))->getContentType(),
+            (new MultipartStreamBuilder($factory))->getContentType(),
         );
     }
 

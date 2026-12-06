@@ -58,7 +58,7 @@ final class SendTemplateSmsResponse
             receptor: Wire::string($data, 'receptor'),
             message: Wire::string($data, 'message'),
             segmentCount: Wire::int($data, 'segment_count'),
-            parameters: (array) ($data['parameters'] ?? []),
+            parameters: Wire::array($data, 'parameters'),
         );
     }
 

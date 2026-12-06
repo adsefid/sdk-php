@@ -11,6 +11,12 @@ final class GetSmsStatusRequest
 {
     private const MAX_COMBINED_IDS = 2000;
 
+    /** @var list<string> */
+    private readonly array $uniqueMessageIds;
+
+    /** @var list<string> */
+    private readonly array $uniqueLocalIds;
+
     /**
      * @param string[] $messageIds
      * @param string[] $localIds
@@ -22,7 +28,9 @@ final class GetSmsStatusRequest
         public readonly array $localIds = [],
     ) {
         Validator::requireAtLeastOne([$this->messageIds, $this->localIds], ['message_ids', 'local_ids']);
-        Validator::maxCount(count(array_unique($this->messageIds)) + count(array_unique($this->localIds)), self::MAX_COMBINED_IDS, 'message_ids+local_ids');
+        $this->uniqueMessageIds = array_values(array_unique($this->messageIds));
+        $this->uniqueLocalIds = array_values(array_unique($this->localIds));
+        Validator::maxCount(count($this->uniqueMessageIds) + count($this->uniqueLocalIds), self::MAX_COMBINED_IDS, 'message_ids+local_ids');
     }
 
     /**
@@ -31,8 +39,8 @@ final class GetSmsStatusRequest
     public function toQuery(): array
     {
         return [
-            'message_ids' => $this->messageIds === [] ? null : array_values(array_unique($this->messageIds)),
-            'local_ids' => $this->localIds === [] ? null : array_values(array_unique($this->localIds)),
+            'message_ids' => $this->messageIds === [] ? null : $this->uniqueMessageIds,
+            'local_ids' => $this->localIds === [] ? null : $this->uniqueLocalIds,
         ];
     }
 
