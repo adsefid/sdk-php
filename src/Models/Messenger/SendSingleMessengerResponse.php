@@ -41,7 +41,7 @@ final class SendSingleMessengerResponse
             statusCode: Wire::int($data, 'status'),
             status: WebServiceCode::messageStatus(Wire::int($data, 'status')),
             receptor: Wire::string($data, 'receptor'),
-            localId: isset($data['local_id']) ? Wire::string($data, 'local_id') : null,
+            localId: Wire::nullableString($data, 'local_id'),
             hide: Wire::bool($data, 'hide'),
             cost: Wire::float($data, 'cost'),
             sendTime: Wire::nullableDate($data, 'send_time'),

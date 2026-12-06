@@ -25,10 +25,10 @@ final class UserInfo
     {
         return new self(
             name: Wire::string($data, 'name'),
-            companyName: isset($data['company_name']) ? Wire::string($data, 'company_name') : null,
+            companyName: Wire::nullableString($data, 'company_name'),
             creditLeft: Wire::float($data, 'credit_left'),
-            email: isset($data['email']) ? Wire::string($data, 'email') : null,
-            phone: isset($data['phone']) ? Wire::string($data, 'phone') : null,
+            email: Wire::nullableString($data, 'email'),
+            phone: Wire::nullableString($data, 'phone'),
             accountStatus: Wire::string($data, 'account_status'),
         );
     }

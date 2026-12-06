@@ -48,7 +48,7 @@ final class SendTemplateSmsResponse
             messageId: Wire::string($data, 'message_id'),
             statusCode: Wire::int($data, 'status'),
             status: WebServiceCode::messageStatus(Wire::int($data, 'status')),
-            localId: isset($data['local_id']) ? Wire::string($data, 'local_id') : null,
+            localId: Wire::nullableString($data, 'local_id'),
             lineNumber: Wire::string($data, 'line_number'),
             templateId: Wire::string($data, 'template_id'),
             sendTime: Wire::nullableDate($data, 'send_time'),
@@ -58,7 +58,7 @@ final class SendTemplateSmsResponse
             receptor: Wire::string($data, 'receptor'),
             message: Wire::string($data, 'message'),
             segmentCount: Wire::int($data, 'segment_count'),
-            parameters: (array) ($data['parameters'] ?? []),
+            parameters: Wire::templateParameters($data, 'parameters'),
         );
     }
 

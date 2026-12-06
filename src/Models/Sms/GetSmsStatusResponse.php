@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Sms;
 
+use Adsefid\Sdk\Support\Wire;
 use Adsefid\Sdk\Models\Common\StatusReceptor;
 
 final class GetSmsStatusResponse
@@ -24,7 +25,7 @@ final class GetSmsStatusResponse
         return new self(
             receptors: array_map(
                 static fn (array $receptor): StatusReceptor => StatusReceptor::fromArray($receptor),
-                array_values((array) ($data['receptors'] ?? [])),
+                Wire::list($data, 'receptors'),
             ),
         );
     }

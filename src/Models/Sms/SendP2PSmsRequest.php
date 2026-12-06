@@ -11,7 +11,7 @@ use Adsefid\Sdk\Support\Validator;
 final class SendP2PSmsRequest
 {
     /**
-     * @param list<P2PSmsMessage> $messages
+     * @param array<array-key, P2PSmsMessage> $messages
      *
      * @throws AdsefidValidationException if `messages` is empty or `line_number` is empty. Item errors are returned in the partial API response.
      */
@@ -31,7 +31,7 @@ final class SendP2PSmsRequest
     public function toArray(): array
     {
         $data = [
-            'messages' => array_map(static fn (P2PSmsMessage $message): array => $message->toArray(), $this->messages),
+            'messages' => array_values(array_map(static fn (P2PSmsMessage $message): array => $message->toArray(), $this->messages)),
             'line_number' => $this->lineNumber,
         ];
 

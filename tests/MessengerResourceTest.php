@@ -88,7 +88,7 @@ final class MessengerResourceTest extends TestCase
         self::assertSame(2, $parameters['amount']);
     }
 
-    public function testGetStatusBuildsTheQuery(): void
+    public function testGetStatusSendsAQueryJsonBody(): void
     {
         [$client, $http] = TestClient::respondingWithFixture('envelopes/messenger.get_status.success.json');
 

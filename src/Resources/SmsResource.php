@@ -56,7 +56,7 @@ final class SmsResource
 
     public function getStatus(GetSmsStatusRequest $request): GetSmsStatusResponse
     {
-        return $this->transport->map(GetSmsStatusResponse::fromArray(...), $this->transport->post('/v1/sms/status', $request->toArray(), 'QUERY'));
+        return $this->transport->map(GetSmsStatusResponse::fromArray(...), $this->transport->post('/v1/sms/status', $request->toArray(), Transport::METHOD_QUERY));
     }
 
     public function cancel(CancelSmsRequest $request): CancelSmsResponse

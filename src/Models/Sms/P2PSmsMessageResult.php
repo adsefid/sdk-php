@@ -41,14 +41,14 @@ final class P2PSmsMessageResult
         $statusCode = Wire::int($data, 'status');
 
         return new self(
-            messageId: isset($data['message_id']) ? Wire::string($data, 'message_id') : null,
+            messageId: Wire::nullableString($data, 'message_id'),
             receptor: Wire::string($data, 'receptor'),
             statusCode: $statusCode,
             messageStatus: WebServiceCode::messageStatus($statusCode),
             errorCode: WebServiceCode::errorCode($statusCode),
             message: Wire::string($data, 'message'),
             segmentCount: Wire::int($data, 'segment_count'),
-            localId: isset($data['local_id']) ? Wire::string($data, 'local_id') : null,
+            localId: Wire::nullableString($data, 'local_id'),
             hide: Wire::bool($data, 'hide'),
             cost: Wire::float($data, 'cost'),
         );

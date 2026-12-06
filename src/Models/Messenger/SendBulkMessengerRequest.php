@@ -12,7 +12,7 @@ final class SendBulkMessengerRequest
     private const MESSAGE_MAX_LENGTH = 4000;
 
     /**
-     * @param list<BulkMessengerReceptor> $receptors
+     * @param array<array-key, BulkMessengerReceptor> $receptors
      *
      * @throws AdsefidValidationException if `receptors` is empty, a request-level required field is empty, or `message` exceeds 4000 characters. Item errors are returned in the partial API response.
      */
@@ -35,7 +35,7 @@ final class SendBulkMessengerRequest
     public function toArray(): array
     {
         $data = [
-            'receptors' => array_map(static fn (BulkMessengerReceptor $receptor): array => $receptor->toArray(), $this->receptors),
+            'receptors' => array_values(array_map(static fn (BulkMessengerReceptor $receptor): array => $receptor->toArray(), $this->receptors)),
             'message' => $this->message,
             'profile' => $this->profile,
         ];

@@ -6,6 +6,7 @@ namespace Adsefid\Sdk\Webhooks;
 
 use Adsefid\Sdk\Enums\WebServiceMessageStatus;
 use Adsefid\Sdk\Support\WebServiceCode;
+use Adsefid\Sdk\Support\Wire;
 
 /**
  * One message's delivery-status change, carried by a `StatusWebhookEvent`
@@ -29,14 +30,14 @@ final readonly class StatusUpdateItem
      */
     public static function fromArray(array $item): self
     {
-        $statusDeliveryCode = (int) $item['status_delivery'];
+        $statusDeliveryCode = Wire::int($item, 'status_delivery');
 
         return new self(
-            id: (string) $item['id'],
-            localId: isset($item['local_id']) ? (string) $item['local_id'] : null,
+            id: Wire::string($item, 'id'),
+            localId: Wire::nullableString($item, 'local_id'),
             statusDeliveryCode: $statusDeliveryCode,
             statusDelivery: WebServiceCode::messageStatus($statusDeliveryCode),
-            deliveryTime: isset($item['delivery_time']) ? new \DateTimeImmutable((string) $item['delivery_time']) : null,
+            deliveryTime: Wire::nullableDate($item, 'delivery_time'),
         );
     }
 }

@@ -31,14 +31,26 @@ final class Transport
     /** Longest path-and-query sent; the service's proxy rejects request lines over 8 KiB with an HTML 414. */
     public const MAX_REQUEST_TARGET_LENGTH = 8000;
 
+    public const METHOD_QUERY = 'QUERY';
+
+    private readonly string $trimmedBaseUrl;
+
+    private readonly string $trimmedBasePath;
+
+    /** @var array<string, string> */
+    private readonly array $baseHeaders;
+
     public function __construct(
         private readonly ClientInterface $httpClient,
         private readonly RequestFactoryInterface $requestFactory,
         private readonly StreamFactoryInterface $streamFactory,
-        private readonly string $baseUrl,
-        private readonly string $apiKey,
-        private readonly string $userAgent,
+        string $baseUrl,
+        string $apiKey,
+        string $userAgent,
     ) {
+        $this->trimmedBaseUrl = rtrim($baseUrl, '/');
+        $this->trimmedBasePath = rtrim((string) parse_url($baseUrl, PHP_URL_PATH), '/');
+        $this->baseHeaders = ['X-API-KEY' => $apiKey, 'User-Agent' => $userAgent];
     }
 
     public function getStreamFactory(): StreamFactoryInterface
@@ -99,16 +111,13 @@ final class Transport
     }
 
     /**
-     * @param array<string, string|list<string>|null> $query
+     * @param array<string, string|null> $query
      *
      * @return array<array-key, mixed>
      */
     public function get(string $path, array $query = []): array
     {
-        $request = $this->requestFactory
-            ->createRequest('GET', $this->buildUrl($path, $query, true))
-            ->withHeader('X-API-KEY', $this->apiKey)
-            ->withHeader('User-Agent', $this->userAgent)
+        $request = $this->newRequest('GET', $this->buildUrl($path, $query, true))
             ->withHeader('Accept', 'application/json');
 
         return $this->send($request);
@@ -121,12 +130,13 @@ final class Transport
      */
     public function post(string $path, array $body, string $method = 'POST'): array
     {
-        $json = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        try {
+            $json = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (\JsonException) {
+            throw new AdsefidValidationException('The request body cannot be encoded as JSON; check that every string is valid UTF-8.', 'request');
+        }
 
-        $request = $this->requestFactory
-            ->createRequest($method, $this->buildUrl($path))
-            ->withHeader('X-API-KEY', $this->apiKey)
-            ->withHeader('User-Agent', $this->userAgent)
+        $request = $this->newRequest($method, $this->buildUrl($path))
             ->withHeader('Content-Type', 'application/json')
             ->withHeader('Accept', 'application/json')
             ->withBody($this->streamFactory->createStream($json));
@@ -139,10 +149,7 @@ final class Transport
      */
     public function postMultipart(string $path, StreamInterface $body, string $contentType): array
     {
-        $request = $this->requestFactory
-            ->createRequest('POST', $this->buildUrl($path))
-            ->withHeader('X-API-KEY', $this->apiKey)
-            ->withHeader('User-Agent', $this->userAgent)
+        $request = $this->newRequest('POST', $this->buildUrl($path))
             ->withHeader('Content-Type', $contentType)
             ->withHeader('Accept', 'application/json')
             ->withBody($body);
@@ -150,17 +157,23 @@ final class Transport
         return $this->send($request);
     }
 
+    private function newRequest(string $method, string $url): RequestInterface
+    {
+        $request = $this->requestFactory->createRequest($method, $url);
+
+        foreach ($this->baseHeaders as $name => $value) {
+            $request = $request->withHeader($name, $value);
+        }
+
+        return $request;
+    }
+
     /**
-     * A string is escaped as one value; a list is escaped per item, deduplicated, and joined with a
-     * literal comma, which the service reads as the separator and which keeps the URL a third
-     * shorter than `%2C` would.
-     *
-     * @param array<string, string|list<string>|null> $query
+     * @param array<string, string|null> $query
      */
     private function buildUrl(string $path, array $query = [], bool $enforceLength = false): string
     {
-        $basePath = (string) parse_url($this->baseUrl, PHP_URL_PATH);
-        $target = rtrim($basePath, '/') . '/' . ltrim($path, '/');
+        $target = $this->trimmedBasePath . '/' . ltrim($path, '/');
 
         $pairs = [];
         foreach ($query as $key => $value) {
@@ -168,9 +181,7 @@ final class Transport
                 continue;
             }
 
-            $encoded = is_string($value)
-                ? rawurlencode($value)
-                : implode(',', array_map('rawurlencode', array_values(array_unique($value))));
+            $encoded = rawurlencode($value);
 
             if ($encoded !== '') {
                 $pairs[] = $key . '=' . $encoded;
@@ -189,7 +200,7 @@ final class Transport
             ), 'request');
         }
 
-        return rtrim($this->baseUrl, '/') . substr($target, strlen(rtrim($basePath, '/')));
+        return $this->trimmedBaseUrl . substr($target, strlen($this->trimmedBasePath));
     }
 
     /**
@@ -223,7 +234,15 @@ final class Transport
         }
 
         $isSuccess = $httpStatusCode >= 200 && $httpStatusCode < 300;
-        $isErrorEnvelope = is_array($decoded) && ($decoded['status'] ?? null) === 'error' && is_array($decoded['error'] ?? null);
+        $error = null;
+
+        if (is_array($decoded) && ($decoded['status'] ?? null) === 'error' && is_array($decoded['error'] ?? null)) {
+            try {
+                $error = ErrorPayload::fromArray($decoded['error']);
+            } catch (AdsefidTransportException) {
+                $error = null;
+            }
+        }
 
         if ($isSuccess && is_array($decoded) && ($decoded['status'] ?? null) === 'success') {
             if (!is_array($decoded['data'] ?? null)) {
@@ -233,10 +252,7 @@ final class Transport
             return $decoded['data'];
         }
 
-        if ($isErrorEnvelope) {
-            /** @var array<string, mixed> $errorData */
-            $errorData = $decoded['error'];
-            $error = ErrorPayload::fromArray($errorData);
+        if ($error !== null) {
             $code = WebServiceResponseCode::tryFrom($error->code);
 
             if ($error->code === WebServiceResponseCode::MessageLimitReached->value

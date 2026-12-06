@@ -46,7 +46,7 @@ final class SendTemplateMessengerResponse
             messageId: Wire::string($data, 'message_id'),
             statusCode: Wire::int($data, 'status'),
             status: WebServiceCode::messageStatus(Wire::int($data, 'status')),
-            localId: isset($data['local_id']) ? Wire::string($data, 'local_id') : null,
+            localId: Wire::nullableString($data, 'local_id'),
             templateId: Wire::string($data, 'template_id'),
             sendTime: Wire::nullableDate($data, 'send_time'),
             expiryDate: Wire::nullableDate($data, 'expiry_date'),
@@ -55,7 +55,7 @@ final class SendTemplateMessengerResponse
             message: Wire::string($data, 'message'),
             profile: Wire::string($data, 'profile'),
             messenger: Wire::string($data, 'messenger'),
-            parameters: (array) ($data['parameters'] ?? []),
+            parameters: Wire::templateParameters($data, 'parameters'),
         );
     }
 

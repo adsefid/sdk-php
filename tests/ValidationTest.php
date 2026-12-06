@@ -40,6 +40,12 @@ final class ValidationTest extends TestCase
         Validator::validate($value);
     }
 
+    public function testALocalIdWithATrailingNewlineIsRejected(): void
+    {
+        $this->expectException(AdsefidValidationException::class);
+        Validator::validate("order-1\n");
+    }
+
     public function testANullLocalIdIsNotSupplied(): void
     {
         $this->expectNotToPerformAssertions();
