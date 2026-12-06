@@ -10,7 +10,7 @@ use Adsefid\Sdk\Support\Validator;
 final class SendP2PMessengerRequest
 {
     /**
-     * @param list<P2PMessengerReceptor> $receptors
+     * @param array<array-key, P2PMessengerReceptor> $receptors
      *
      * @throws AdsefidValidationException if `receptors` is empty or `profile` is empty. Item errors are returned in the partial API response.
      */
@@ -30,7 +30,7 @@ final class SendP2PMessengerRequest
     public function toArray(): array
     {
         $data = [
-            'receptors' => array_map(static fn (P2PMessengerReceptor $receptor): array => $receptor->toArray(), $this->receptors),
+            'receptors' => array_values(array_map(static fn (P2PMessengerReceptor $receptor): array => $receptor->toArray(), $this->receptors)),
             'profile' => $this->profile,
         ];
 

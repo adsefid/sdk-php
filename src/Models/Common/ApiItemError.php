@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Common;
 
+use Adsefid\Sdk\Support\Wire;
+
 /** Errors for one rejected item in a bulk or P2P request. */
 final class ApiItemError
 {
@@ -17,19 +19,9 @@ final class ApiItemError
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $rawErrors = $data['errors'] ?? null;
-        $errors = [];
-        if (is_array($rawErrors)) {
-            foreach ($rawErrors as $field => $error) {
-                if (is_string($field) && is_array($error)) {
-                    $errors[$field] = ApiFieldError::fromArray($error);
-                }
-            }
-        }
-
         return new self(
-            index: (int) ($data['index'] ?? 0),
-            errors: $errors,
+            index: Wire::int($data, 'index'),
+            errors: Wire::fieldErrors($data, 'errors'),
         );
     }
 

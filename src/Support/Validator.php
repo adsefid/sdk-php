@@ -13,7 +13,7 @@ final class Validator
 {
     // Note: kept untyped (not `private const string ...`) because typed class
     // constants require PHP 8.3, and this SDK targets PHP 8.2+.
-    private const LOCAL_ID_PATTERN = '/^[A-Za-z0-9]([A-Za-z0-9\-_.:]{0,34}[A-Za-z0-9])?$/';
+    private const LOCAL_ID_PATTERN = '/^[A-Za-z0-9]([A-Za-z0-9\-_.:]{0,34}[A-Za-z0-9])?$/D';
 
     private function __construct()
     {
@@ -22,7 +22,8 @@ final class Validator
     /**
      * Validates an optional local_id. The platform normalizes a blank value to
      * "not supplied" before validating, so null, empty and whitespace-only are
-     * all accepted and simply omitted from the request.
+     * all accepted here; a blank value is sent unchanged and the service treats
+     * it as not supplied.
      */
     public static function validate(?string $localId, string $field = 'local_id'): void
     {
@@ -98,6 +99,26 @@ final class Validator
                 $field,
             );
         }
+    }
+
+    /**
+     * Shared by the status and cancel lookups: deduplicates the IDs once, checks at least one is
+     * present and the distinct total is within `$max`, and returns the request body lists.
+     *
+     * @param array<array-key, string> $messageIds
+     * @param array<array-key, string> $localIds
+     *
+     * @return array{message_ids: list<string>, local_ids: list<string>}
+     */
+    public static function idLookup(array $messageIds, array $localIds, int $max): array
+    {
+        $messageIds = array_values(array_unique($messageIds));
+        $localIds = array_values(array_unique($localIds));
+
+        self::requireAtLeastOne([$messageIds, $localIds], ['message_ids', 'local_ids']);
+        self::maxCount(count($messageIds) + count($localIds), $max, 'message_ids+local_ids');
+
+        return ['message_ids' => $messageIds, 'local_ids' => $localIds];
     }
 
     /**

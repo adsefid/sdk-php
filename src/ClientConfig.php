@@ -26,19 +26,32 @@ final class ClientConfig
             throw new AdsefidValidationException('apiKey is required and must be non-blank.', 'apiKey');
         }
 
+        if (self::hasLineBreak($this->apiKey)) {
+            throw new AdsefidValidationException('apiKey must not contain line breaks.', 'apiKey');
+        }
+
         $scheme = parse_url($this->baseUrl, PHP_URL_SCHEME);
         $host = parse_url($this->baseUrl, PHP_URL_HOST);
         if (!is_string($scheme) || !in_array(strtolower($scheme), ['http', 'https'], true) || !is_string($host) || $host === '') {
             throw new AdsefidValidationException('baseUrl must be an absolute http(s) URL.', 'baseUrl');
         }
 
+        if (str_contains($this->baseUrl, '?') || str_contains($this->baseUrl, '#')) {
+            throw new AdsefidValidationException('baseUrl must not contain a query string or fragment.', 'baseUrl');
+        }
+
         $this->userAgent = $userAgent ?? self::defaultUserAgent();
-        if (trim($this->userAgent) === '' || str_contains($this->userAgent, "\r") || str_contains($this->userAgent, "\n")) {
+        if (trim($this->userAgent) === '' || self::hasLineBreak($this->userAgent)) {
             throw new AdsefidValidationException(
                 'userAgent must be non-blank and contain no line breaks.',
                 'userAgent',
             );
         }
+    }
+
+    private static function hasLineBreak(string $value): bool
+    {
+        return str_contains($value, "\r") || str_contains($value, "\n");
     }
 
     private static function defaultUserAgent(): string

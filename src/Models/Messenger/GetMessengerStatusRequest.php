@@ -11,6 +11,9 @@ final class GetMessengerStatusRequest
 {
     private const MAX_COMBINED_IDS = 2000;
 
+    /** @var array{message_ids: list<string>, local_ids: list<string>} */
+    private readonly array $lookup;
+
     /**
      * @param string[] $messageIds
      * @param string[] $localIds
@@ -21,8 +24,7 @@ final class GetMessengerStatusRequest
         public readonly array $messageIds = [],
         public readonly array $localIds = [],
     ) {
-        Validator::requireAtLeastOne([$this->messageIds, $this->localIds], ['message_ids', 'local_ids']);
-        Validator::maxCount(count(array_unique($this->messageIds)) + count(array_unique($this->localIds)), self::MAX_COMBINED_IDS, 'message_ids+local_ids');
+        $this->lookup = Validator::idLookup($this->messageIds, $this->localIds, self::MAX_COMBINED_IDS);
     }
 
     /**
@@ -31,8 +33,8 @@ final class GetMessengerStatusRequest
     public function toQuery(): array
     {
         return [
-            'message_ids' => $this->messageIds === [] ? null : array_values(array_unique($this->messageIds)),
-            'local_ids' => $this->localIds === [] ? null : array_values(array_unique($this->localIds)),
+            'message_ids' => $this->lookup['message_ids'] === [] ? null : $this->lookup['message_ids'],
+            'local_ids' => $this->lookup['local_ids'] === [] ? null : $this->lookup['local_ids'],
         ];
     }
 

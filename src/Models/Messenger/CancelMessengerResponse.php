@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Messenger;
 
+use Adsefid\Sdk\Support\Wire;
 use Adsefid\Sdk\Models\Common\CancelledMessage;
 
 final class CancelMessengerResponse
@@ -26,8 +27,8 @@ final class CancelMessengerResponse
         $mapItem = static fn (array $item): CancelledMessage => CancelledMessage::fromArray($item);
 
         return new self(
-            cancelledMessages: array_map($mapItem, array_values((array) ($data['cancelled_messages'] ?? []))),
-            failedToCancel: array_map($mapItem, array_values((array) ($data['failed_to_cancel'] ?? []))),
+            cancelledMessages: array_map($mapItem, Wire::list($data, 'cancelled_messages')),
+            failedToCancel: array_map($mapItem, Wire::list($data, 'failed_to_cancel')),
         );
     }
 

@@ -30,6 +30,7 @@ require __DIR__ . '/vendor/autoload.php';
 
 use Adsefid\Sdk\AdsefidClient;
 use Adsefid\Sdk\ClientConfig;
+use Adsefid\Sdk\Enums\LineSelector;
 use Adsefid\Sdk\Exceptions\AdsefidApiException;
 use Adsefid\Sdk\Models\Sms\SendSingleSmsRequest;
 
@@ -39,7 +40,7 @@ try {
     $response = $client->sms->sendSingle(new SendSingleSmsRequest(
         receptor: '989120000000',
         lineNumber: '983000',
-    lineSelector: LineSelector::BulkServiceSendBased,
+        lineSelector: LineSelector::BulkServiceSendBased,
         message: 'Hello from adsefid/sdk',
         localId: 'order-10001',
     ));
@@ -105,6 +106,7 @@ A bulk or P2P call returns normally even when some recipients are rejected. Each
 other range or for a code this SDK does not know yet:
 
 ```php
+use Adsefid\Sdk\Enums\LineSelector;
 use Adsefid\Sdk\Models\Sms\BulkSmsReceptor;
 use Adsefid\Sdk\Models\Sms\SendBulkSmsRequest;
 
@@ -132,6 +134,9 @@ A parameter the template declares as `number` can be sent as a number or a strin
 substitutes a numeric string as written, so a string is the only way to keep exact digits:
 
 ```php
+use Adsefid\Sdk\Enums\LineSelector;
+use Adsefid\Sdk\Models\Sms\SendTemplateSmsRequest;
+
 $client->sms->sendTemplate(new SendTemplateSmsRequest(
     templateId: 'invoice_notice',
     parameters: [

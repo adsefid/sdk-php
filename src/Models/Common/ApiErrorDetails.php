@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Common;
 
+use Adsefid\Sdk\Support\Wire;
+
 /** Structured `error.details`, shared by all API endpoint families. */
 final class ApiErrorDetails
 {
@@ -20,40 +22,18 @@ final class ApiErrorDetails
     /** @param array<string, mixed> $data */
     public static function fromArray(array $data): self
     {
-        $rawItems = $data['items'] ?? null;
         $items = null;
-        if (is_array($rawItems)) {
-            $items = [];
-            foreach ($rawItems as $item) {
-                if (is_array($item)) {
-                    $items[] = ApiItemError::fromArray($item);
-                }
-            }
+        if (($data['items'] ?? null) !== null) {
+            $items = array_map(
+                static fn (array $item): ApiItemError => ApiItemError::fromArray($item),
+                Wire::list($data, 'items'),
+            );
         }
 
         return new self(
-            errors: self::parseErrors($data['errors'] ?? null),
+            errors: ($data['errors'] ?? null) === null ? null : Wire::fieldErrors($data, 'errors'),
             items: $items,
         );
-    }
-
-    /**
-     * @return ?array<string, ApiFieldError>
-     */
-    private static function parseErrors(mixed $data): ?array
-    {
-        if (!is_array($data)) {
-            return null;
-        }
-
-        $errors = [];
-        foreach ($data as $field => $error) {
-            if (is_string($field) && is_array($error)) {
-                $errors[$field] = ApiFieldError::fromArray($error);
-            }
-        }
-
-        return $errors;
     }
 
     /** @return array<string, mixed> */

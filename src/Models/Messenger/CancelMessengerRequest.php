@@ -21,8 +21,7 @@ final class CancelMessengerRequest
         public readonly array $messageIds = [],
         public readonly array $localIds = [],
     ) {
-        Validator::requireAtLeastOne([$this->messageIds, $this->localIds], ['message_ids', 'local_ids']);
-        Validator::maxCount(count(array_unique($this->messageIds)) + count(array_unique($this->localIds)), self::MAX_COMBINED_IDS, 'message_ids+local_ids');
+        Validator::idLookup($this->messageIds, $this->localIds, self::MAX_COMBINED_IDS);
     }
 
     /**
@@ -31,8 +30,8 @@ final class CancelMessengerRequest
     public function toArray(): array
     {
         return [
-            'message_ids' => $this->messageIds,
-            'local_ids' => $this->localIds,
+            'message_ids' => array_values($this->messageIds),
+            'local_ids' => array_values($this->localIds),
         ];
     }
 }

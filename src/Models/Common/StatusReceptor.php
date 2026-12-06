@@ -37,7 +37,7 @@ final class StatusReceptor
 
         return new self(
             messageId: Wire::string($data, 'message_id'),
-            localId: isset($data['local_id']) ? Wire::string($data, 'local_id') : null,
+            localId: Wire::nullableString($data, 'local_id'),
             statusCode: $statusCode,
             status: WebServiceCode::messageStatus($statusCode),
             receptor: Wire::string($data, 'receptor'),

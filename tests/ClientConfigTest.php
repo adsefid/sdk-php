@@ -43,6 +43,9 @@ final class ClientConfigTest extends TestCase
         yield 'no scheme' => ['api.test'];
         yield 'relative path' => ['/relative'];
         yield 'non-http scheme' => ['ftp://api.test'];
+        yield 'query' => ['https://api.test/base?x=1'];
+        yield 'empty query' => ['https://api.test/base?'];
+        yield 'fragment' => ['https://api.test/base#frag'];
     }
 
     #[DataProvider('invalidBaseUrlProvider')]
@@ -64,10 +67,22 @@ final class ClientConfigTest extends TestCase
         new ClientConfig(apiKey: 'k', userAgent: $userAgent);
     }
 
-    public function testABlankApiKeyIsRejected(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidApiKeyProvider(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'blank' => ['   '];
+        yield 'newline' => ["key\nX-Injected: 1"];
+        yield 'carriage return' => ["key\rX-Injected: 1"];
+    }
+
+    #[DataProvider('invalidApiKeyProvider')]
+    public function testAnUnusableApiKeyIsRejected(string $apiKey): void
     {
         $this->expectException(AdsefidValidationException::class);
-        new ClientConfig(apiKey: '');
+        new ClientConfig(apiKey: $apiKey);
     }
 
     public function testTheClientRoutesThroughEachResource(): void

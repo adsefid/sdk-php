@@ -32,24 +32,18 @@ final class SendBulkSmsResponse
      */
     public static function fromArray(array $data): self
     {
-        $counts = [];
-
-        foreach ((array) ($data['counts'] ?? []) as $code => $count) {
-            $counts[(int) $code] = (int) $count;
-        }
-
         return new self(
             groupId: Wire::string($data, 'group_id'),
             receptors: array_map(
                 static fn (array $item): BulkSmsReceptorResult => BulkSmsReceptorResult::fromArray($item),
-                array_values(Wire::array($data, 'receptors')),
+                Wire::list($data, 'receptors'),
             ),
             message: Wire::string($data, 'message'),
             segmentCount: Wire::int($data, 'segment_count'),
             sendTime: Wire::nullableDate($data, 'send_time'),
             lineNumber: Wire::string($data, 'line_number'),
             lineSelector: Wire::lineSelector($data, 'line_selector'),
-            counts: $counts,
+            counts: Wire::counts($data, 'counts'),
             totalCount: Wire::int($data, 'total_count'),
             totalCost: Wire::float($data, 'total_cost'),
         );

@@ -31,8 +31,9 @@ final class UserTemplateItem
     {
         $parameters = [];
 
-        foreach ((array) ($data['parameters'] ?? []) as $name => $type) {
-            $raw = (string) $type;
+        $rawParameters = Wire::array($data, 'parameters');
+        foreach (array_keys($rawParameters) as $name) {
+            $raw = Wire::string($rawParameters, (string) $name);
             $parameters[(string) $name] = TemplateParameterType::tryFrom($raw) ?? $raw;
         }
 
@@ -41,7 +42,7 @@ final class UserTemplateItem
             content: Wire::string($data, 'content'),
             parameters: $parameters,
             state: Wire::templateState($data, 'state'),
-            description: isset($data['description']) ? Wire::string($data, 'description') : null,
+            description: Wire::nullableString($data, 'description'),
             createdAt: Wire::date($data, 'created_at'),
             updatedAt: Wire::date($data, 'updated_at'),
         );

@@ -7,6 +7,7 @@ namespace Adsefid\Sdk\Support;
 use Adsefid\Sdk\Enums\LineSelector;
 use Adsefid\Sdk\Enums\TemplateState;
 use Adsefid\Sdk\Exceptions\AdsefidTransportException;
+use Adsefid\Sdk\Models\Common\ApiFieldError;
 
 /**
  * Typed reads from a decoded response body. A missing key or a value of the wrong type is a
@@ -17,6 +18,8 @@ use Adsefid\Sdk\Exceptions\AdsefidTransportException;
  */
 final class Wire
 {
+    private const DATETIME_PATTERN = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,7})?(Z|[+-]\d{2}:\d{2})$/D';
+
     private function __construct()
     {
     }
@@ -32,11 +35,21 @@ final class Wire
             return $value;
         }
 
-        if (is_int($value) || is_float($value)) {
-            return (string) $value;
+        throw self::malformed($key, 'a string');
+    }
+
+    /**
+     * An absent key and an explicit null both give null; any other value must be a string.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    public static function nullableString(array $data, string $key): ?string
+    {
+        if (($data[$key] ?? null) === null) {
+            return null;
         }
 
-        throw self::malformed($key, 'a string');
+        return self::string($data, $key);
     }
 
     /**
@@ -50,10 +63,6 @@ final class Wire
             return $value;
         }
 
-        if (is_string($value) && preg_match('/^-?\d+$/', $value) === 1) {
-            return (int) $value;
-        }
-
         throw self::malformed($key, 'an integer');
     }
 
@@ -64,7 +73,7 @@ final class Wire
     {
         $value = self::required($data, $key);
 
-        if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
+        if (is_int($value) || is_float($value)) {
             return (float) $value;
         }
 
@@ -119,6 +128,93 @@ final class Wire
         }
 
         return $value;
+    }
+
+    /**
+     * A JSON array of objects: a list whose every entry is itself an object.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    public static function list(array $data, string $key): array
+    {
+        $value = self::array($data, $key);
+
+        if (!array_is_list($value)) {
+            throw self::malformed($key, 'an array');
+        }
+
+        foreach ($value as $item) {
+            if (!is_array($item)) {
+                throw self::malformed($key, 'an array of objects');
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * A JSON object of field names mapped to field errors.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<string, ApiFieldError>
+     */
+    public static function fieldErrors(array $data, string $key): array
+    {
+        $raw = self::array($data, $key);
+        $errors = [];
+
+        foreach (array_keys($raw) as $field) {
+            $errors[(string) $field] = ApiFieldError::fromArray(self::array($raw, (string) $field));
+        }
+
+        return $errors;
+    }
+
+    /**
+     * A JSON object of integer status codes mapped to integer counts.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<int, int>
+     */
+    public static function counts(array $data, string $key): array
+    {
+        $counts = [];
+
+        foreach (self::array($data, $key) as $code => $count) {
+            if (!is_int($code) || !is_int($count)) {
+                throw self::malformed($key, 'an object of integer counts keyed by integer status code');
+            }
+
+            $counts[$code] = $count;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * A JSON object of template parameter values (string, integer or float).
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<string, string|int|float>
+     */
+    public static function templateParameters(array $data, string $key): array
+    {
+        $parameters = [];
+
+        foreach (self::array($data, $key) as $name => $value) {
+            if (!is_string($value) && !is_int($value) && !is_float($value)) {
+                throw self::malformed($key, 'an object of string or number values');
+            }
+
+            $parameters[(string) $name] = $value;
+        }
+
+        return $parameters;
     }
 
     /**
@@ -183,11 +279,22 @@ final class Wire
             throw self::malformed($key, 'an ISO-8601 datetime string');
         }
 
+        if (preg_match(self::DATETIME_PATTERN, $value) !== 1) {
+            throw new AdsefidTransportException(sprintf('The API response has an invalid datetime in "%s".', $key));
+        }
+
         try {
-            return new \DateTimeImmutable($value);
+            $date = new \DateTimeImmutable($value);
         } catch (\Exception $exception) {
             throw new AdsefidTransportException(sprintf('The API response has an invalid datetime in "%s".', $key), $exception);
         }
+
+        $problems = \DateTimeImmutable::getLastErrors();
+        if ($problems !== false && ($problems['warning_count'] > 0 || $problems['error_count'] > 0)) {
+            throw new AdsefidTransportException(sprintf('The API response has an invalid datetime in "%s".', $key));
+        }
+
+        return $date;
     }
 
     private static function malformed(string $key, string $expected): AdsefidTransportException

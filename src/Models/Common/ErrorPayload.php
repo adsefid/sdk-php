@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Adsefid\Sdk\Models\Common;
 
+use Adsefid\Sdk\Support\Wire;
+
 /**
  * Maps the `error` object of the standard error envelope:
  * `{"status":"error","error":{"code":..,"name":..,"details":..}}`.
@@ -23,11 +25,11 @@ final class ErrorPayload
     public static function fromArray(array $data): self
     {
         return new self(
-            code: (int) ($data['code'] ?? 0),
-            name: (string) ($data['name'] ?? 'UNKNOWN_ERROR'),
-            details: is_array($data['details'] ?? null)
-                ? ApiErrorDetails::fromArray($data['details'])
-                : null,
+            code: Wire::int($data, 'code'),
+            name: Wire::string($data, 'name'),
+            details: ($data['details'] ?? null) === null
+                ? null
+                : ApiErrorDetails::fromArray(Wire::array($data, 'details')),
         );
     }
 

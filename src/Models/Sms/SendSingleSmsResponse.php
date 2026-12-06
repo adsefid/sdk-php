@@ -39,7 +39,7 @@ final class SendSingleSmsResponse
     {
         return new self(
             groupId: Wire::string($data, 'group_id'),
-            localId: isset($data['local_id']) ? Wire::string($data, 'local_id') : null,
+            localId: Wire::nullableString($data, 'local_id'),
             statusCode: Wire::int($data, 'status'),
             status: WebServiceCode::messageStatus(Wire::int($data, 'status')),
             lineNumber: Wire::string($data, 'line_number'),
