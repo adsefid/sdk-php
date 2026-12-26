@@ -23,5 +23,6 @@ enum WebServiceMessageStatus: int
     case InvalidReceiver = 1014;
     case Undeliverable = 1015;
     case SenderLimitReached = 1016;
+    case ProcessingFailed = 1017;
     case Unknown = 1999;
 }

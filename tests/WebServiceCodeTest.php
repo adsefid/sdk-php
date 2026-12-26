@@ -21,6 +21,7 @@ final class WebServiceCodeTest extends TestCase
     {
         yield 'scheduled' => [1000, WebServiceMessageStatus::Scheduled, null];
         yield 'delivered' => [1002, WebServiceMessageStatus::Delivered, null];
+        yield 'processing failed' => [1017, WebServiceMessageStatus::ProcessingFailed, null];
         yield 'receptor blacklisted' => [2025, null, WebServiceResponseCode::ReceptorBlacklisted];
         yield 'invalid receptor' => [2014, null, WebServiceResponseCode::InvalidReceptor];
         yield 'invalid message ids' => [2046, null, WebServiceResponseCode::InvalidMessageIds];
